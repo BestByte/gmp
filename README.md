@@ -4,9 +4,24 @@
 
 <p><strong>用 AI 设计运行 AI 的芯片</strong></p>
 
-<p>迈向 Architecture 2.0 的 AI Native 芯片研发 · 编译器到 RTL 全栈由 AI Agent 构建 · 首个里程碑 G1 已在 FPGA 上运行 Qwen3-0.6B</p>
+<p>迈向 Architecture 2.0 的 AI Native 芯片研发 · 编译器到 RTL 全栈由 AI Agent 构建 · 最新里程碑 G2 已在 AMD Alveo U50 上运行 9B 大模型</p>
 
-<p><a href="README.en.md">English</a> · <a href="#愿景">愿景</a> · <a href="#里程碑-g1">里程碑 G1</a> · <a href="#ai-native-研发方法">研发方法</a> · <a href="#快速开始">快速开始</a> · <a href="docs/bitstream.md">性能与资源</a></p>
+<p><a href="README.en.md">English</a> · <a href="#愿景">愿景</a> · <a href="#里程碑-g2">里程碑 G2</a> · <a href="#里程碑-g1">里程碑 G1</a> · <a href="#ai-native-研发方法">研发方法</a> · <a href="#快速开始">快速开始</a> · <a href="docs/bitstream.md">性能与资源</a></p>
+
+</div>
+
+<p align="center">
+  <img src="demo/g2_run.png" alt="G2 在 AMD Alveo U50 上运行 Ornith-1.5-9B 的终端截图" width="800">
+</p>
+<p align="center"><a href="docs/g2.md">G2 性能与资源</a> · <a href="prebuilt/bit/g2_u50.bit">G2 bitstream</a></p>
+
+<div align="center">
+
+<sub>最新里程碑 · G2</sub>
+
+| **9B** 参数 | **26.1** token/s | **300** MHz | **2** 个计算核 | **8 GB** HBM2 |
+| :-: | :-: | :-: | :-: | :-: |
+| Ornith-1.5-9B，Q4_K_M | decode 板上实测 | 时序收敛 | 协同运行同一模型 | 单张 AMD Alveo U50 |
 
 </div>
 
@@ -41,6 +56,26 @@ GMP 以分阶段的里程碑推进：每一代芯片既是一份可运行的成�
 人类介入的范围逐代收窄，设计链路逐代向需求端和签核端延伸，直至实现从需求到可制造芯片的完整闭环。
 
 <sub>Architecture 2.0 的理念出自 Vijay Janapa Reddi 的著作 [*Architecture 2.0: Principles of AI-Native System and Chip Design*](https://arch2.mlsysbook.ai/)。</sub>
+
+## 里程碑 G2
+
+G2 是 GMP 的第二代推理芯片原型，部署在单张 AMD Alveo U50 加速卡上，完整运行 90 亿参数的 Ornith-1.5-9B。
+与 G1 相比，模型参数规模从 0.6B 提升到 9B，运行频率从 150 MHz 提升到 300 MHz，外存由 DDR3 换为封装内集成的 HBM2。
+
+| | G1 | G2 |
+| - | - | - |
+| 平台 | Kintex-7（`xc7k480t`） | AMD Alveo U50（`xcu50`） |
+| 外存 | 双通道 DDR3 | 8 GB HBM2 |
+| 计算核 | 1 | 2 |
+| 运行频率 | 150 MHz | 300 MHz |
+| 模型 | Qwen3-0.6B | Ornith-1.5-9B（Q4_K_M） |
+| 网络层数 | 28 | 32（Gated DeltaNet 24 层、注意力 8 层） |
+| 上下文长度 | 1024 个 token | 512 个 token |
+| decode 速度 | 21.38 token/s | 26.1 token/s |
+| 资源占用 | LUT 75% · BRAM 72% · DSP 81% | LUT 63% · BRAM 63% · URAM 70% · DSP 49% |
+
+G2 目前发布 [bitstream](prebuilt/bit/g2_u50.bit) 与实测结果，主机程序、模型权重和硬件源码暂未发布。
+平台介绍、测量口径和资源明细见 [G2 性能与资源](docs/g2.md)。
 
 ## 里程碑 G1
 
@@ -99,6 +134,8 @@ G1 原型的软硬件开发历时**一个月**，横跨三个仓库，共 **541 
 
 ## 快速开始
 
+以下步骤适用于 G1（Kintex-7 与 Qwen3-0.6B）。
+
 **在 FPGA 上运行**：按照[环境搭建](docs/setup.md)准备板卡、Linux 主机和连接线缆，安装依赖并配置权限，然后执行：
 
 ```bash
@@ -121,12 +158,13 @@ python host/soc_generate.py --sim --chat "请用一句话介绍一下你自己�
 ## 仓库内容
 
 * [预编译文件](prebuilt/)和[模型数据](data/)：bitstream、整机仿真程序、Qwen3-0.6B 定点权重、启动镜像和分词词表。
-* [推理 SoC 的 Verilog](src/soc/)：由 Pyrilog 生成、用于 FPGA 综合的 SoC 硬件代码。
+* [G2 bitstream](prebuilt/bit/g2_u50.bit)：适用于 AMD Alveo U50，说明见 [G2 性能与资源](docs/g2.md)。
+* [推理 SoC 的 Verilog](src/soc/)：由 Pyrilog 生成、用于 FPGA 综合的 G1 SoC 硬件代码。
 * [主机程序](host/)和 [JTAG 烧录工具](tools/pyjtag/)：推理控制、以太网通信和 bitstream 烧录的源码。
 * [独立的 RV32I_Zmmul 处理器核](src/rv32/)：Pyrilog 源码、生成的 Verilog、测试程序、仿真环境和性能报告。
 
 模型编译器、综合脚本、推理 SoC 的 Pyrilog 源码，以及 Pyrilog 和 Logix 框架的完整源码暂未开源。
-预编译的推理文件仅用于运行 Qwen3-0.6B，不能用来重新编译其他模型。
+G1 预编译的推理文件仅用于运行 Qwen3-0.6B，不能用来重新编译其他模型。
 
 ## 许可证
 

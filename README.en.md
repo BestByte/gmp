@@ -4,9 +4,24 @@
 
 <p><strong>AI designing the chips that run AI</strong></p>
 
-<p>AI-native chip development toward Architecture 2.0 · Full stack from compiler to RTL built by AI agents · First milestone G1 runs Qwen3-0.6B on an FPGA</p>
+<p>AI-native chip development toward Architecture 2.0 · Full stack from compiler to RTL built by AI agents · Latest milestone G2 runs a 9B model on an AMD Alveo U50</p>
 
-<p><a href="README.md">中文</a> · <a href="#vision">Vision</a> · <a href="#milestone-g1">Milestone G1</a> · <a href="#ai-native-methodology">Methodology</a> · <a href="#quick-start">Quick start</a> · <a href="docs/bitstream.md">Measurements</a></p>
+<p><a href="README.md">中文</a> · <a href="#vision">Vision</a> · <a href="#milestone-g2">Milestone G2</a> · <a href="#milestone-g1">Milestone G1</a> · <a href="#ai-native-methodology">Methodology</a> · <a href="#quick-start">Quick start</a> · <a href="docs/bitstream.md">Measurements</a></p>
+
+</div>
+
+<p align="center">
+  <img src="demo/g2_run.png" alt="Terminal output of G2 running Ornith-1.5-9B on an AMD Alveo U50" width="800">
+</p>
+<p align="center"><a href="docs/g2.md">G2 measurements</a> · <a href="prebuilt/bit/g2_u50.bit">G2 bitstream</a></p>
+
+<div align="center">
+
+<sub>Latest milestone · G2</sub>
+
+| **9B** parameters | **26.1** token/s | **300** MHz | **2** compute cores | **8 GB** HBM2 |
+| :-: | :-: | :-: | :-: | :-: |
+| Ornith-1.5-9B, Q4_K_M | decode, measured on board | timing closed | running one model together | on a single AMD Alveo U50 |
 
 </div>
 
@@ -44,6 +59,27 @@ Human involvement narrows with every generation, while the design flow extends f
 on the other, until the full loop from requirement to manufacturable chip is closed.
 
 <sub>The Architecture 2.0 ideas come from Vijay Janapa Reddi's book [*Architecture 2.0: Principles of AI-Native System and Chip Design*](https://arch2.mlsysbook.ai/).</sub>
+
+## Milestone G2
+
+G2 is GMP's second-generation inference chip prototype. Deployed on a single AMD Alveo U50 accelerator card, it runs the
+9-billion-parameter Ornith-1.5-9B end to end. Compared with G1, model size grows from 0.6B to 9B parameters, the clock doubles
+from 150 MHz to 300 MHz, and external memory moves from DDR3 to in-package HBM2.
+
+| | G1 | G2 |
+| - | - | - |
+| Platform | Kintex-7 (`xc7k480t`) | AMD Alveo U50 (`xcu50`) |
+| External memory | Dual-channel DDR3 | 8 GB HBM2 |
+| Compute cores | 1 | 2 |
+| Clock frequency | 150 MHz | 300 MHz |
+| Model | Qwen3-0.6B | Ornith-1.5-9B (Q4_K_M) |
+| Network layers | 28 | 32 (24 Gated DeltaNet, 8 attention) |
+| Context length | 1024 tokens | 512 tokens |
+| Decode throughput | 21.38 token/s | 26.1 token/s |
+| Resource utilization | LUT 75% · BRAM 72% · DSP 81% | LUT 63% · BRAM 63% · URAM 70% · DSP 49% |
+
+The G2 release currently covers the [bitstream](prebuilt/bit/g2_u50.bit) and measured results; its host program, model weights
+and hardware sources are not yet released. See the [G2 report](docs/g2.md) (in Chinese) for the platform, measurement method and resource details.
 
 ## Milestone G1
 
@@ -106,6 +142,8 @@ so every agent session builds on the same shared context.
 
 ## Quick start
 
+These steps apply to G1 (Kintex-7 and Qwen3-0.6B).
+
 **On the FPGA:** follow [setup](docs/setup.md) to prepare the board, a Linux host and the cables. Once dependencies and permissions
 are configured, run:
 
@@ -129,12 +167,13 @@ see the [simulation guide](docs/simulation.md) for memory and runtime requiremen
 ## Repository contents
 
 * [Prebuilt artifacts](prebuilt/) and [model data](data/): bitstream, whole-SoC simulator, Qwen3-0.6B fixed-point weights, boot image and tokenizer vocabulary.
-* [Inference SoC Verilog](src/soc/): SoC hardware generated from Pyrilog, ready for FPGA synthesis.
+* [G2 bitstream](prebuilt/bit/g2_u50.bit): for the AMD Alveo U50; see the [G2 report](docs/g2.md).
+* [Inference SoC Verilog](src/soc/): G1 SoC hardware generated from Pyrilog, ready for FPGA synthesis.
 * [Host tools](host/) and [JTAG stack](tools/pyjtag/): source for inference control, Ethernet communication and bitstream programming.
 * [Standalone RV32I_Zmmul core](src/rv32/): Pyrilog source, generated Verilog, tests, simulation environment and performance reports.
 
 The model compiler, synthesis scripts, the inference SoC's Pyrilog source, and the complete Pyrilog and Logix framework sources are not yet open-sourced.
-The prebuilt inference artifacts run Qwen3-0.6B only and cannot be used to compile other models.
+The prebuilt G1 inference artifacts run Qwen3-0.6B only and cannot be used to compile other models.
 
 ## License
 
